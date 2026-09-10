@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getCarById } from "../api.js";
 import StatusBadge from "../components/StatusBadge.jsx";
+import ImageLightbox from "../components/ImageLightbox.jsx";
+import ReservationModal from "../components/ReservationModal.jsx";
 
-function CarDetails() {
+export default function CarDetails({ lang = "fr", t, settings }) {
   const { id } = useParams();
 
   const [car, setCar] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showReserveModal, setShowReserveModal] = useState(false);
 
   useEffect(() => {
     async function loadCar() {
@@ -30,9 +33,9 @@ function CarDetails() {
 
   if (loading) {
     return (
-      <section className="page">
-        <div className="container">
-          <p className="message">Chargement...</p>
+      <section className="details-page">
+        <div className="container" style={{ textAlign: "center", padding: "80px 0" }}>
+          <p>{t("loading_cars")}</p>
         </div>
       </section>
     );
@@ -40,99 +43,161 @@ function CarDetails() {
 
   if (error || !car) {
     return (
-      <section className="page">
-        <div className="container">
-          <p className="message error">{error || "Voiture introuvable"}</p>
-
-          <Link to="/" className="btn">
-            Retour
+      <section className="details-page">
+        <div className="container" style={{ textAlign: "center", padding: "80px 0" }}>
+          <p style={{ color: "var(--red)", marginBottom: "20px" }}>
+            {error || (lang === "ar" ? "السيارة غير متوفرة" : "Voiture introuvable")}
+          </p>
+          <Link to="/" className="btn btn-outline">
+            {t("back_to_catalog")}
           </Link>
         </div>
       </section>
     );
   }
 
-  const imageUrl = car.main_image_url ? car.main_image_url : "/image.jpeg";
+  const phone = settings?.phone || "0555000000";
+  const whatsappNumber = settings?.whatsapp?.replace(/[^0-9]/g, "") || "213555000000";
+  const carTitle = `${car.brand} ${car.model} ${car.year || ""}`.trim();
+  const carPriceStr = car.price ? `${Number(car.price).toLocaleString()} DA` : "";
+
+  const quickWhatsappMsg = `${t("whatsapp_inquiry_prefix")} *${carTitle}* ${carPriceStr ? `(${carPriceStr})` : ""} ${t("whatsapp_inquiry_suffix")}`;
+  const directWhatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(quickWhatsappMsg)}`;
 
   return (
-    <section className="page">
+    <section className="details-page">
       <div className="container">
+        {/* Breadcrumbs */}
         <Link to="/" className="back-link">
-          ← Retour aux voitures
+          <span>{lang === "ar" ? "←" : "←"}</span>
+          <span>{t("back_to_catalog")}</span>
         </Link>
 
-        <div className="details">
-          <div>
-            <div className="details-image">
-              <img src={imageUrl} alt={`${car.brand} ${car.model}`} />
-              <StatusBadge status={car.status} />
-            </div>
+        <div className="details-grid">
+          {/* Left Column: Interactive Gallery & Video */}
+          <div className="details-media-col">
+            <ImageLightbox
+              images={car.images || []}
+              mainImage={car.main_image_url}
+              alt={`${car.brand} ${car.model}`}
+            />
 
             {car.video_url && (
-              <div className="details-video">
-                <h3>Vidéo</h3>
-
-                <video controls>
+              <div className="details-video-box">
+                <h3>🎬 {t("video_presentation")}</h3>
+                <video controls preload="metadata">
                   <source src={car.video_url} />
-                  Votre navigateur ne supporte pas la vidéo.
+                  {t("video_not_supported")}
                 </video>
               </div>
             )}
           </div>
 
-          <div className="details-content">
-            <h1>
-              {car.brand} {car.model}
-            </h1>
-
-            <p className="details-price">
-              {car.price
-                ? `${car.price.toLocaleString()} DA`
-                : "Prix sur demande"}
-            </p>
-
-            <div className="details-list">
-              <p>
-                <strong>Année:</strong> {car.year || "-"}
-              </p>
-
-              <p>
-                <strong>Kilométrage:</strong>{" "}
-                {car.mileage ? `${car.mileage} km` : "-"}
-              </p>
-
-              <p>
-                <strong>Carburant:</strong> {car.fuel || "-"}
-              </p>
-
-              <p>
-                <strong>Boîte:</strong> {car.gearbox || "-"}
-              </p>
-
-              <p>
-                <strong>Moteur:</strong> {car.engine_name || "-"}
-              </p>
-
-              <p>
-                <strong>Couleur:</strong> {car.color || "-"}
-              </p>
+          {/* Right Column: Spec Summary & Action CTAs */}
+          <div className="details-summary-card">
+            <div className="details-header">
+              <div style={{ marginBottom: "8px" }}>
+                <StatusBadge status={car.status} lang={lang} />
+              </div>
+              <h1>{car.brand} {car.model}</h1>
+              <div className="details-price-badge">
+                {car.price
+                  ? `${Number(car.price).toLocaleString()} DA`
+                  : t("price_on_demand")}
+              </div>
             </div>
 
+            {/* Specs Grid */}
+            <div className="specs-grid">
+              <div className="spec-item">
+                <span className="spec-label">{t("spec_year")}</span>
+                <span className="spec-val">{car.year || "-"}</span>
+              </div>
+
+              <div className="spec-item">
+                <span className="spec-label">{t("spec_mileage")}</span>
+                <span className="spec-val">
+                  {car.mileage ? `${Number(car.mileage).toLocaleString()} ${t("km_label")}` : "-"}
+                </span>
+              </div>
+
+              <div className="spec-item">
+                <span className="spec-label">{t("spec_fuel")}</span>
+                <span className="spec-val">{car.fuel || "-"}</span>
+              </div>
+
+              <div className="spec-item">
+                <span className="spec-label">{t("spec_gearbox")}</span>
+                <span className="spec-val">{car.gearbox || "-"}</span>
+              </div>
+
+              <div className="spec-item">
+                <span className="spec-label">{t("spec_engine")}</span>
+                <span className="spec-val">{car.engine_name || "-"}</span>
+              </div>
+
+              <div className="spec-item">
+                <span className="spec-label">{t("spec_color")}</span>
+                <span className="spec-val">{car.color || "-"}</span>
+              </div>
+            </div>
+
+            {/* Description */}
             {car.description && (
-              <div className="description">
-                <h3>Description</h3>
+              <div className="details-description-box">
+                <h3>{t("description_title")}</h3>
                 <p>{car.description}</p>
               </div>
             )}
 
-            <Link to="/contact" className="btn">
-              Contacter le showroom
-            </Link>
+            {/* Primary Action Buttons */}
+            <div className="details-actions-stack">
+              {car.status !== "vendue" && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setShowReserveModal(true)}
+                  style={{ width: "100%", padding: "14px", fontSize: "16px" }}
+                >
+                  <span>⭐</span>
+                  <span>{t("btn_reserve")}</span>
+                </button>
+              )}
+
+              <a
+                href={directWhatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-whatsapp"
+                style={{ width: "100%", padding: "14px", fontSize: "15px" }}
+              >
+                <span>💬</span>
+                <span>{t("btn_whatsapp")}</span>
+              </a>
+
+              <a
+                href={`tel:${phone}`}
+                className="btn btn-outline"
+                style={{ width: "100%", padding: "12px", fontSize: "14px" }}
+              >
+                <span>📞</span>
+                <span>{t("btn_call")} ({phone})</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Reservation Pop-up Modal */}
+      {showReserveModal && (
+        <ReservationModal
+          car={car}
+          settings={settings}
+          t={t}
+          lang={lang}
+          onClose={() => setShowReserveModal(false)}
+        />
+      )}
     </section>
   );
 }
-
-export default CarDetails;

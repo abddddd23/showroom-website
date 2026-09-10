@@ -1,4 +1,8 @@
 node_modules
 dist
 .env
-npm-debug.log
+.env.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store

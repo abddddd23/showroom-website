@@ -1,125 +1,97 @@
-import { useEffect, useState } from "react";
-import { getSettings } from "../api.js";
+import React from "react";
 
-function Contact() {
-  const [settings, setSettings] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    async function loadSettings() {
-      try {
-        const data = await getSettings();
-        setSettings(data);
-      } catch (err) {
-        setError(err.message);
-      }
-    }
-
-    loadSettings();
-  }, []);
-
-  if (error) {
-    return (
-      <section className="page">
-        <div className="container contact-page">
-          <p className="message error">{error}</p>
-        </div>
-      </section>
-    );
-  }
-
-  if (!settings) {
-    return (
-      <section className="page">
-        <div className="container contact-page">
-          <p className="message">Chargement contact...</p>
-        </div>
-      </section>
-    );
-  }
-
-  const whatsappLink = settings.whatsapp
-    ? `https://wa.me/${settings.whatsapp}`
-    : null;
+export default function Contact({ lang = "fr", t, settings }) {
+  const showroomName = settings?.showroom_name || "Showroom Auto";
+  const whatsappNumber = settings?.whatsapp?.replace(/[^0-9]/g, "");
+  const whatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}` : null;
+  const phone = settings?.phone || "0555000000";
 
   return (
-    <section className="page">
-      <div className="container contact-page">
-        <div className="hero-kicker">Contact showroom</div>
+    <section className="contact-page-wrap">
+      <div className="container">
+        <div className="contact-card-main">
+          <div className="hero-pill">
+            <span className="pulse-dot"></span>
+            <span>{t("nav_contact")}</span>
+          </div>
 
-        <h1>{settings.showroom_name || "Contactez-nous"}</h1>
-
-        <p>
-          Pour plus d'informations sur une voiture, contactez directement le
-          showroom.
-        </p>
-
-        <div className="contact-box">
-          <p>
-            <strong>Téléphone:</strong> {settings.phone || "À remplir"}
+          <h1>{showroomName}</h1>
+          <p style={{ color: "var(--text-secondary)", marginBottom: "20px" }}>
+            {t("contact_desc")}
           </p>
 
-          <p>
-            <strong>WhatsApp:</strong>{" "}
-            {whatsappLink ? (
-              <a href={whatsappLink} target="_blank" rel="noreferrer">
-                {settings.whatsapp}
-              </a>
-            ) : (
-              "À remplir"
+          <div className="contact-items-list">
+            <div className="contact-item-box">
+              <strong>📞 {t("info_phone")}</strong>
+              <a href={`tel:${phone}`}>{phone}</a>
+            </div>
+
+            {whatsappNumber && (
+              <div className="contact-item-box">
+                <strong>💬 {t("info_whatsapp")}</strong>
+                <a href={whatsappUrl} target="_blank" rel="noreferrer">
+                  {settings?.whatsapp} (Chat direct)
+                </a>
+              </div>
             )}
-          </p>
 
-          <p>
-            <strong>Email:</strong> {settings.email || "À remplir"}
-          </p>
-
-          <p>
-            <strong>Adresse:</strong> {settings.address || "À remplir"}
-          </p>
-
-          <p>
-            <strong>Facebook:</strong>{" "}
-            {settings.facebook ? (
-              <a href={settings.facebook} target="_blank" rel="noreferrer">
-                Voir Facebook
-              </a>
-            ) : (
-              "À remplir"
+            {settings?.email && (
+              <div className="contact-item-box">
+                <strong>✉️ {t("info_email")}</strong>
+                <a href={`mailto:${settings.email}`}>{settings.email}</a>
+              </div>
             )}
-          </p>
 
-          <p>
-            <strong>Instagram:</strong>{" "}
-            {settings.instagram ? (
-              <a href={settings.instagram} target="_blank" rel="noreferrer">
-                Voir Instagram
-              </a>
-            ) : (
-              "À remplir"
+            {settings?.address && (
+              <div className="contact-item-box">
+                <strong>📍 {t("info_address")}</strong>
+                <span>{settings.address}</span>
+              </div>
             )}
-          </p>
+          </div>
 
-          <p>
-            <strong>TikTok:</strong>{" "}
-            {settings.tiktok ? (
-              <a href={settings.tiktok} target="_blank" rel="noreferrer">
-                Voir TikTok
+          {/* Social Links */}
+          {(settings?.facebook || settings?.instagram || settings?.tiktok) && (
+            <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid var(--line)" }}>
+              <p style={{ fontSize: "13px", fontWeight: "700", color: "var(--text-muted)", marginBottom: "12px" }}>
+                {t("info_socials")}
+              </p>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                {settings?.facebook && (
+                  <a href={settings.facebook} target="_blank" rel="noreferrer" className="btn btn-outline">
+                    Facebook ↗
+                  </a>
+                )}
+                {settings?.instagram && (
+                  <a href={settings.instagram} target="_blank" rel="noreferrer" className="btn btn-outline">
+                    Instagram ↗
+                  </a>
+                )}
+                {settings?.tiktok && (
+                  <a href={settings.tiktok} target="_blank" rel="noreferrer" className="btn btn-outline">
+                    TikTok ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {whatsappUrl && (
+            <div style={{ marginTop: "30px" }}>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-whatsapp"
+                style={{ width: "100%", padding: "15px", fontSize: "16px" }}
+              >
+                <span>💬</span>
+                <span>{t("btn_whatsapp")}</span>
               </a>
-            ) : (
-              "À remplir"
-            )}
-          </p>
+            </div>
+          )}
         </div>
-
-        {whatsappLink && (
-          <a className="btn" href={whatsappLink} target="_blank" rel="noreferrer">
-            Contacter sur WhatsApp
-          </a>
-        )}
       </div>
     </section>
   );
 }
-
-export default Contact;

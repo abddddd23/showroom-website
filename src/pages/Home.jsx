@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getCars } from "../api.js";
 import CarCard from "../components/CarCard.jsx";
 import CarFilters from "../components/CarFilters.jsx";
 
-function Home() {
+export default function Home({ lang = "fr", t }) {
   const [cars, setCars] = useState([]);
   const [filters, setFilters] = useState({
     search: "",
@@ -34,32 +34,46 @@ function Home() {
   return (
     <section className="page">
       <div className="container">
+        {/* Luxury Hero Banner */}
         <div className="hero">
-          <h1>Trouvez votre prochaine voiture</h1>
-          <p>
-            Découvrez les voitures disponibles, réservées et vendues par notre
-            showroom.
-          </p>
+          <div className="hero-pill">
+            <span className="pulse-dot"></span>
+            <span>{t("hero_badge")}</span>
+          </div>
+
+          <h1>{t("hero_title")}</h1>
+          <p>{t("hero_desc")}</p>
         </div>
 
-        <CarFilters filters={filters} onChange={setFilters} />
+        {/* Filters */}
+        <CarFilters filters={filters} onChange={setFilters} t={t} />
 
-        {loading && <p className="message">Chargement des voitures...</p>}
-
-        {error && <p className="message error">{error}</p>}
-
-        {!loading && !error && cars.length === 0 && (
-          <p className="message">Aucune voiture trouvée.</p>
+        {/* State Messages */}
+        {loading && (
+          <div style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
+            <p>{t("loading_cars")}</p>
+          </div>
         )}
 
+        {error && (
+          <div style={{ textAlign: "center", padding: "40px", color: "var(--red)" }}>
+            <p>{error}</p>
+          </div>
+        )}
+
+        {!loading && !error && cars.length === 0 && (
+          <div style={{ textAlign: "center", padding: "60px 20px", color: "var(--text-muted)" }}>
+            <p style={{ fontSize: "16px" }}>{t("no_cars_found")}</p>
+          </div>
+        )}
+
+        {/* Cars Responsive Grid */}
         <div className="cars-grid">
           {cars.map((car) => (
-            <CarCard key={car.id} car={car} />
+            <CarCard key={car.id} car={car} lang={lang} t={t} />
           ))}
         </div>
       </div>
     </section>
   );
 }
-
-export default Home;
